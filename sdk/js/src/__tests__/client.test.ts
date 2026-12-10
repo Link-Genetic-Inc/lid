@@ -56,6 +56,34 @@ describe('LinkIdClient', () => {
       await expect(client.resolve('not-a-linkid')).rejects.toThrow();
     });
 
+    it('caches historical timestamp queries in separate cache slots', async () => {
+      const cachedClient = new LinkIDClient({ resolverUrl: 'https://linkid.io', caching: true });
+      (global.fetch as jest.Mock)
+        .mockResolvedValueOnce({
+          ok: true,
+          status: 200,
+          json: async () => ({ id: VALID_ID, status: 'active', target_url: 'https://records.example/2020' }),
+          redirected: false,
+          headers: { get: () => null },
+        })
+        .mockResolvedValueOnce({
+          ok: true,
+          status: 200,
+          json: async () => ({ id: VALID_ID, status: 'active', target_url: 'https://records.example/2024' }),
+          redirected: false,
+          headers: { get: () => null },
+        });
+
+      const r1 = await cachedClient.resolve(VALID_ID, { timestamp: '2020-01-01' });
+      const r2 = await cachedClient.resolve(VALID_ID, { timestamp: '2024-06-01' });
+      const r1Again = await cachedClient.resolve(VALID_ID, { timestamp: '2020-01-01' });
+
+      expect((r1 as any).data.target_url).toBe('https://records.example/2020');
+      expect((r2 as any).data.target_url).toBe('https://records.example/2024');
+      expect((r1Again as any).data.target_url).toBe('https://records.example/2020');
+      expect(global.fetch).toHaveBeenCalledTimes(2);
+    });
+
     it('throws on network error', async () => {
       (global.fetch as jest.Mock).mockRejectedValueOnce(new TypeError('Failed to fetch'));
       await expect(client.resolve(VALID_ID)).rejects.toThrow();
