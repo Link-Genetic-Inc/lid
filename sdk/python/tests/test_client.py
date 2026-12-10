@@ -78,22 +78,25 @@ class TestLinkIdClient(TestCase):
 
     def test_resolve_caches_historical_timestamps_separately(self):
         client = LinkIdClient(resolver=RESOLVER, caching=True)
-        try:
-            def fake_request(method, url, **kwargs):
-                at = (kwargs.get("params") or {}).get("at", "")
-                target = (
-                    "https://records.example/2020"
-                    if at == "2020-01-01"
-                    else "https://records.example/2024"
-                )
-                return httpx.Response(
-                    status_code=200,
-                    json={"id": VALID_RAW_ID, "status": "active", "target_url": target},
-                    headers={"x-linkid-resolver": RESOLVER},
-                    request=httpx.Request(method, url),
-                )
 
-            with patch.object(client._http, "request", side_effect=fake_request) as mock_req:
+        def fake_request(method, url, **kwargs):
+            at = (kwargs.get("params") or {}).get("at", "")
+            target = (
+                "https://records.example/2020"
+                if at == "2020-01-01"
+                else "https://records.example/2024"
+            )
+            return httpx.Response(
+                status_code=200,
+                json={"id": VALID_RAW_ID, "status": "active", "target_url": target},
+                headers={"x-linkid-resolver": RESOLVER},
+                request=httpx.Request(method, url),
+            )
+
+        try:
+            with patch.object(
+                client._http, "request", side_effect=fake_request
+            ) as mock_req:
                 r1 = client.resolve(VALID_ID, timestamp="2020-01-01")
                 r2 = client.resolve(VALID_ID, timestamp="2024-06-01")
                 r1_cached = client.resolve(VALID_ID, timestamp="2020-01-01")
