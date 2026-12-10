@@ -381,6 +381,7 @@ export class LinkIDClient {
       options.format || '',
       options.language || '',
       options.version || '',
+      options.timestamp ? encodeURIComponent(options.timestamp) : '',
       options.metadata ? '1' : '0'
     ];
 

@@ -158,7 +158,9 @@ class LinkIdClient:
         raw_id = self._strip_prefix(link_id)
         self._validate_link_id(raw_id)
 
-        cache_key = self._cache_key(raw_id, format, language, version, metadata)
+        cache_key = self._cache_key(
+            raw_id, format, language, version, timestamp, metadata
+        )
         if self.caching and not bypass_cache:
             cached = self._get_cached(cache_key)
             if cached is not None:
@@ -429,9 +431,13 @@ class LinkIdClient:
         fmt: Optional[str],
         lang: Optional[str],
         ver: Optional[int],
+        timestamp: Optional[str],
         meta: bool,
     ) -> str:
-        return f"linkid:{link_id}|{fmt or ''}|{lang or ''}|{ver or ''}|{'1' if meta else '0'}"
+        return (
+            f"linkid:{link_id}|{fmt or ''}|{lang or ''}|{ver or ''}"
+            f"|at={timestamp or ''}|{'1' if meta else '0'}"
+        )
 
     def _get_cached(self, key: str) -> Optional[ResolutionResult]:
         entry = self._cache.get(key)
