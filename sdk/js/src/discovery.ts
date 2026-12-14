@@ -39,7 +39,7 @@ export class ResolverDiscovery {
 
       // Add default resolver if no others found
       if (resolvers.length === 0) {
-        resolvers.push('https://resolver.linkid.org');
+        resolvers.push('https://linkid.io');
       }
 
       // Cache the results
@@ -52,7 +52,7 @@ export class ResolverDiscovery {
 
     } catch (error) {
       console.warn(`Resolver discovery failed for ${domain}:`, error);
-      return ['https://resolver.linkid.org']; // Fallback to default
+      return ['https://linkid.io']; // Fallback to default
     }
   }
 
